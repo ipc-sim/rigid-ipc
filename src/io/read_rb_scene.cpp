@@ -95,7 +95,8 @@ bool read_rb_scene(const nlohmann::json& scene, std::vector<RigidBody>& rbs)
                 "type": "dynamic",
                 "kinematic_max_time": -1,
                 "kinematic_poses": [],
-                "split_components": false
+                "split_components": false,
+                "center_of_mass": null
             })"_json;
         args.merge_patch(jrb);
         if (args["kinematic_max_time"] < 0) {
@@ -250,9 +251,28 @@ bool read_rb_scene(const nlohmann::json& scene, std::vector<RigidBody>& rbs)
             kinematic_poses.push_back(pose);
         }
 
+        // An optional center of mass to use instead of the mesh's, in the
+        // body's model frame: after `scale` and `rotation`, before
+        // `position` (the frame of `vertices` here). The body's pose and
+        // rotation then refer to this point. See RigidBody.
+        std::optional<VectorMax3d> center_of_mass;
+        if (!args["center_of_mass"].is_null()) {
+            VectorMax3d c;
+            from_json(args["center_of_mass"], c);
+            assert(c.size() >= dim);
+            c.conservativeResize(dim);
+            center_of_mass = c;
+        }
+
         if (args["split_components"].get<bool>()) {
             // TODO: Handle codimensional edges too
             assert(faces.cols() == 3);
+            if (center_of_mass) {
+                spdlog::warn(
+                    "Ignoring center_of_mass for {}: each split component "
+                    "gets its own center of mass.",
+                    rb_name);
+            }
             Eigen::VectorXi C;
             igl::facet_components(faces, C);
             int num_components = C.maxCoeff();
@@ -287,7 +307,7 @@ bool read_rb_scene(const nlohmann::json& scene, std::vector<RigidBody>& rbs)
                 PoseD(position, VectorMax3d::Zero(angular_dim)),
                 PoseD(linear_velocity, angular_velocity), PoseD(force, torque),
                 density, is_dof_fixed, is_oriented, group_id, rb_type,
-                kinematic_max_time, kinematic_poses);
+                kinematic_max_time, kinematic_poses, center_of_mass);
             rbs.back().name = rb_name;
         }
     }

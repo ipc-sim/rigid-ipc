@@ -55,7 +55,8 @@ RigidBody::RigidBody(
     const int group_id,
     const RigidBodyType type,
     const double kinematic_max_time,
-    const std::deque<PoseD>& kinematic_poses)
+    const std::deque<PoseD>& kinematic_poses,
+    const std::optional<VectorMax3d>& center_of_mass)
     : group_id(group_id)
     , type(type)
     , vertices(vertices)
@@ -83,13 +84,38 @@ RigidBody::RigidBody(
     }
 
     center_vertices(this->vertices, edges, faces, this->pose);
-    VectorMax3d center_of_mass;
+    VectorMax3d computed_center_of_mass;
     MatrixMax3d I;
     compute_mass_properties(
         this->vertices,
         dim() == 2 || faces.size() == 0 ? edges : faces, //
-        mass, center_of_mass, I);
-    // assert(center_of_mass.squaredNorm() < 1e-8);
+        mass, computed_center_of_mass, I);
+    // assert(computed_center_of_mass.squaredNorm() < 1e-8);
+
+    if (center_of_mass) {
+        // We move the body's origin from the computed center of mass to the
+        // prescribed one. The input pose places `vertices` in the world, the
+        // same way center_vertices applied it.
+        const VectorMax3d d =
+            *center_of_mass + pose.position - this->pose.position;
+        this->vertices.rowwise() -= d.transpose();
+        this->pose.position += d;
+        // I is about the computed center of mass (per unit density), so we
+        // move it to the new origin with the parallel axis theorem.
+        if (dim() == 3) {
+            I += mass
+                * (d.squaredNorm() * Eigen::Matrix3d::Identity()
+                   - d * d.transpose());
+        } else {
+            I(0, 0) += mass * d.squaredNorm();
+        }
+        if (type == RigidBodyType::DYNAMIC) {
+            spdlog::warn(
+                "Prescribing the center of mass of a dynamic body: the body "
+                "energy assumes its origin is the true center of mass, so "
+                "its translation and rotation will not couple correctly.");
+        }
+    }
 
     // Mass above is actually volume in m³ and density is Kg/m³
     mass *= density;

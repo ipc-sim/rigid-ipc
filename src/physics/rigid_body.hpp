@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <optional>
 
 #include <Eigen/Core>
 #include <nlohmann/json.hpp>
@@ -29,6 +30,14 @@ public:
      * @param vertices  Vertices of the rigid body in body space
      * @param faces     Vertices pairs defining the topology of the rigid
      *                  body
+     * @param center_of_mass  Optional center of mass to use instead of the
+     *                  one computed from the mesh, in the same frame as
+     *                  `vertices`. The body's pose and rotation then refer
+     *                  to this point, and its inertia is moved to it by the
+     *                  parallel axis theorem. The body energy assumes the
+     *                  origin is the true center of mass, so this is exact
+     *                  only for bodies whose inertia does not enter the
+     *                  dynamics (static and kinematic ones).
      */
     RigidBody(
         const Eigen::MatrixXd& vertices,
@@ -44,7 +53,8 @@ public:
         const RigidBodyType type = RigidBodyType::DYNAMIC,
         const double kinematic_max_time =
             std::numeric_limits<double>::infinity(),
-        const std::deque<PoseD>& kinematic_poses = std::deque<PoseD>());
+        const std::deque<PoseD>& kinematic_poses = std::deque<PoseD>(),
+        const std::optional<VectorMax3d>& center_of_mass = std::nullopt);
 
     // Faceless version for convienence (useful for 2D)
     RigidBody(
