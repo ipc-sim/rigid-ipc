@@ -15,10 +15,10 @@ endif()
 
 message(STATUS "Third-party: creating target 'CLI11::CLI11'")
 
-include(FetchContent)
-FetchContent_Declare(
-    cli11
-    GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
-    GIT_TAG v2.0.0
-)
-FetchContent_MakeAvailable(cli11)
+# CLI11 v2.0.0 predates CMP0127, so its cmake_dependent_option() call warns under
+# newer CMake. We can't patch the fetched source, so we push the NEW behavior into
+# CLI11's scope by setting the policy default before it is configured.
+set(CMAKE_POLICY_DEFAULT_CMP0127 NEW)
+
+include(CPM)
+CPMAddPackage("gh:CLIUtils/CLI11@2.0.0")

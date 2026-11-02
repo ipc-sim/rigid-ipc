@@ -15,20 +15,14 @@ endif()
 
 message(STATUS "Third-party: creating target 'spdlog::spdlog'")
 
-include(FetchContent)
+option(SPDLOG_INSTALL "Generate the install target" ON)
+set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "spdlog")
+
 # We need at least v1.14.1: older releases bundle an fmt that wraps pointers in
 # stdext::checked_array_iterator in MSVC Debug builds, and Visual Studio 2026
 # removed that type, so the Debug build fails to compile.
-FetchContent_Declare(
-    spdlog
-    GIT_REPOSITORY https://github.com/gabime/spdlog.git
-    GIT_TAG v1.14.1
-    GIT_SHALLOW TRUE
-)
-
-option(SPDLOG_INSTALL "Generate the install target" ON)
-set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "spdlog")
-FetchContent_MakeAvailable(spdlog)
+include(CPM)
+CPMAddPackage("gh:gabime/spdlog@1.14.1")
 
 set_target_properties(spdlog PROPERTIES POSITION_INDEPENDENT_CODE ON)
 

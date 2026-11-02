@@ -20,13 +20,13 @@ message(STATUS "Third-party: creating target 'nlohmann_json::nlohmann_json'")
 # nlohmann_json is a big repo for a single header, so we just download the release archive
 set(NLOHMANNJSON_VERSION "v3.10.2")
 
-include(FetchContent)
-FetchContent_Declare(
-    nlohmann_json
+include(CPM)
+CPMAddPackage(
+    NAME nlohmann_json
     URL "https://github.com/nlohmann/json/releases/download/${NLOHMANNJSON_VERSION}/include.zip"
     URL_HASH SHA256=61e605be15e88deeac4582aaf01c09d616f8302edde7adcaba9261ddc3b4ceca
+    DOWNLOAD_ONLY YES
 )
-FetchContent_MakeAvailable(nlohmann_json)
 
 add_library(nlohmann_json INTERFACE)
 add_library(nlohmann_json::nlohmann_json ALIAS nlohmann_json)

@@ -299,8 +299,7 @@ if(RIGID_IPC_WITH_UNIT_TESTS)
 
     # Include Catch2 and provide function `catch_discover_tests` to register tests.
     include(catch2)
-    FetchContent_GetProperties(catch2)
-    include("${catch2_SOURCE_DIR}/contrib/Catch.cmake")
+    include("${Catch2_SOURCE_DIR}/contrib/Catch.cmake")
 
     add_subdirectory(tests)
 endif()
